@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>MoMes</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="header">
+    <div class="brand">
+      <img class="brand-icon" src="icons/logo_master.svg" alt="MoMes">
+      <div>
+        <h1 class="brand-name" data-i18n="ext_name">MoMes</h1>
+        <div class="brand-sub" data-i18n="ext_sub">Moment Memes</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;">
+      <select id="select-lang" class="lang-select">
+        <option value="en">English</option>
+        <option value="zh-TW">正體中文</option>
+        <option value="ja">日本語</option>
+      </select>
+      <span class="count-pill">
+        <span id="bookmark-num" class="count-num">0</span>
+        <span class="count-unit">Mes</span>
+      </span>
+    </div>
+  </header>
+
+  <section class="controls">
+    <button id="btn-add" class="btn btn-primary">
+      <span id="btn-add-text" data-i18n="btn_mark_now">📌 Capture Timestamp</span>
+      <kbd id="shortcut-badge">Alt+S</kbd>
+    </button>
+
+    <div id="shortcut-warning" class="shortcut-warning" style="display:none;">
+      <span data-i18n="shortcut_missing">⚠️ Some shortcuts are not set</span>
+      <button id="btn-set-shortcuts" class="shortcut-warning-btn" data-i18n="shortcut_set">Set shortcuts</button>
+    </div>
+
+    <label class="toggle" for="opt-toast">
+      <span class="toggle-text">
+        <span data-i18n="opt_toast">Show Notifications</span>
+        <small data-i18n="opt_toast_sub">Show toast in upper right while capturing</small>
+      </span>
+      <input type="checkbox" id="opt-toast">
+      <span class="switch"></span>
+    </label>
+    <label class="toggle" for="opt-capture">
+      <span class="toggle-text">
+        <span data-i18n="opt_capture">Capture Screen</span>
+        <small data-i18n="opt_capture_sub">Save HD screenshots in browser (no download prompt)</small>
+      </span>
+      <input type="checkbox" id="opt-capture">
+      <span class="switch"></span>
+    </label>
+    <label class="toggle" for="opt-burn">
+      <span class="toggle-text">
+        <span data-i18n="opt_burn">Burn Subtitles</span>
+        <small data-i18n="opt_burn_sub">Save an extra copy with burned-in subtitles</small>
+      </span>
+      <input type="checkbox" id="opt-burn">
+      <span class="switch"></span>
+    </label>
+
+    <label class="toggle" for="opt-clipboard">
+      <span class="toggle-text">
+        <span style="display:flex;align-items:center;gap:6px;">
+          <span data-i18n="opt_clipboard">Copy to Clipboard</span>
+          <kbd id="clipboard-shortcut-badge" style="font-size:10px;padding:1px 5px;background:rgba(0,0,0,0.3);border-radius:3px;border:1px solid rgba(255,255,255,0.15);color:#67e8f9;">Alt+X</kbd>
+        </span>
+        <small data-i18n="opt_clipboard_sub" style="color:#f59e0b;">⚠️ Overwrites previous clipboard content</small>
+      </span>
+      <input type="checkbox" id="opt-clipboard">
+      <span class="switch"></span>
+    </label>
+
+    <div id="clipboard-sub-options" class="sub-option-row" style="display:none;">
+      <span class="sub-opt-label" data-i18n="clipboard_type_label">Format:</span>
+      <select id="select-clipboard-type" class="sub-opt-select">
+        <option value="withSub" data-i18n="clipboard_with_sub">With Subtitles (Default)</option>
+        <option value="clean" data-i18n="clipboard_clean">Clean Original Frame</option>
+      </select>
+    </div>
+
+    <div id="watermark-sub-options" class="sub-option-row">
+      <span class="sub-opt-label" data-i18n="opt_watermark_label">浮水印:</span>
+      <select id="select-watermark-pos" class="sub-opt-select">
+        <option value="top-right" data-i18n="opt_watermark_top_right">右上角 (預設)</option>
+        <option value="top-left" data-i18n="opt_watermark_top_left">左上角</option>
+        <option value="none" id="opt-watermark-none" style="display:none;" data-i18n="opt_watermark_none">🚫 關閉浮水印</option>
+      </select>
+    </div>
+
+    <!-- Supporter: honor system, no codes, nothing is verified -->
+    <div class="supporter-box" id="supporter-box">
+      <div class="supporter-header">
+        <span class="supporter-title" data-i18n="supporter_title">🍵 支持 MoMes</span>
+        <span class="supporter-badge" id="supporter-badge" style="display:none;" data-i18n="supporter_unlocked_badge">🎉 感謝支持！</span>
+      </div>
+      <div class="supporter-hint" id="supporter-hint" data-i18n="supporter_hint">MoMes 免費、開源、資料只存在你的電腦。喜歡的話，歡迎請我喝杯飲料！</div>
+      <div class="supporter-actions" id="supporter-actions">
+        <a target="_blank" rel="noopener" class="btn-supporter-link" id="link-sponsor" data-i18n="btn_buy_matcha">🍵 請喝抹茶拿鐵+珍珠</a>
+      </div>
+    </div>
+
+    <button id="btn-open-manager" class="btn btn-primary" style="background:#10b981;margin-top:2px;">
+      <span data-i18n="btn_open_manager">🖥 MoMes Studio</span>
+      <kbd id="manager-shortcut-badge">Alt+W</kbd>
+    </button>
+
+    <div class="row">
+      <button id="btn-export-json" class="btn btn-ghost" data-i18n="btn_export_json">⬇ JSON</button>
+      <button id="btn-export-md" class="btn btn-ghost" data-i18n="btn_export_md">⬇ Markdown</button>
+      <button id="btn-download-images" class="btn btn-ghost" data-i18n="btn_download_images">⬇ Images</button>
+      <button id="btn-clear" class="btn btn-danger" data-i18n="btn_clear_all">Delete All</button>
+    </div>
+  </section>
+
+  <main id="list" class="list"></main>
+
+  <div id="empty" class="empty">
+    <div class="empty-icon">🎞️</div>
+    <div class="empty-title" data-i18n="empty_title">No bookmarks yet</div>
+    <div class="empty-hint" data-i18n="empty_hint">Press Alt + S while watching a video to capture timestamps & dialogue.</div>
+  </div>
+
+  <script src="db.js"></script>
+  <script src="bookmark_store.js"></script>
+  <script src="i18n.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

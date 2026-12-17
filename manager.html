@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>MoMes Studio</title>
+  <link rel="stylesheet" href="manager.css">
+  <script src="jszip.min.js"></script>
+  <script src="db.js"></script>
+  <script src="folder_utils.js"></script>
+  <script src="bookmark_store.js"></script>
+  <script src="renderer.js"></script>
+  <script src="i18n.js"></script>
+  <script src="adapters/adapter_registry.js"></script>
+  <script src="adapters/generic.adapter.js"></script>
+  <script src="adapters/youtube.adapter.js"></script>
+  <script src="adapters/netflix.adapter.js"></script>
+  <script src="adapters/disneyplus.adapter.js"></script>
+  <script src="adapters/spotify.adapter.js"></script>
+</head>
+<body>
+  <header class="top-nav">
+    <div class="brand">
+      <div class="brand-info">
+        <img class="brand-logo" src="icons/logo_master.svg" alt="MoMes">
+        <div>
+          <h1 class="brand-title" data-i18n="manager_title">MoMes Studio</h1>
+        </div>
+      </div>
+      <button id="btn-import-all" class="btn-brand-import" title="匯入書籤與截圖（ZIP、JSON 或圖片）" data-i18n-title="tip_import" data-i18n="btn_import">📂 匯入</button>
+      <input type="file" id="input-import-files" multiple accept=".zip,.json,image/png,image/jpeg,image/webp" style="display: none;" />
+    </div>
+    <div class="top-nav-center" id="current-video-header">
+      <div class="header-info-box">
+        <div class="title-row">
+          <h2 id="current-video-title" class="video-title-clamped" data-i18n="select_video_prompt">Select a Video</h2>
+          <button id="btn-edit-title" class="btn-edit-title" title="Edit title" data-i18n-title="edit_title" style="display:none;">✏️</button>
+        </div>
+        <div id="current-video-sub" class="sub-text" data-i18n="select_video_sub">Select a video on the left to view bookmarks</div>
+      </div>
+    </div>
+    <div class="top-nav-right">
+      <div class="top-util-group">
+        <button id="btn-open-adapters" class="btn-top-util" title="Ext-Extensions / 站點適配器擴充管理" data-i18n-title="tip_adapters">
+          <span class="preview-btn-icon">🔌</span>
+        </button>
+        <button id="btn-toggle-preview" class="btn-top-util active" title="Markdown 預覽" data-i18n-title="preview_title">
+          <span class="preview-btn-icon" data-i18n="btn_toggle_preview">📝</span>
+        </button>
+        <div class="lang-dropdown-wrap" title="選擇語言 / Select Language">
+          <span class="globe-icon">🌐</span>
+          <select id="select-lang" class="lang-select-icon-only">
+            <option value="en">English (US)</option>
+            <option value="zh-TW">正體中文</option>
+            <option value="ja">日本語</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <span class="sidebar-header-title" data-i18n="video_list_header">Videos</span>
+        <div class="sidebar-all-actions">
+          <button id="btn-export-all-zip" class="mini-btn btn-primary" title="全部匯出 ZIP" data-i18n-title="tip_export_all_zip" data-i18n="btn_export_all_zip">📦 ZIP</button>
+          <button id="btn-export-all-md" class="mini-btn btn-secondary" title="全部匯出 MD" data-i18n-title="tip_export_all_md" data-i18n="btn_export_all_md">⬇ MD</button>
+          <button id="btn-export-all-json" class="mini-btn btn-secondary" title="全部匯出 JSON" data-i18n-title="tip_export_all_json" data-i18n="btn_export_all_json">⬇ JSON</button>
+          <button id="btn-clear-all" class="mini-btn btn-danger btn-icon-del" title="全部刪除" data-i18n-title="tip_clear_all" data-i18n="btn_clear_all_manager">🗑</button>
+        </div>
+        <span id="video-count-badge" class="badge">0</span>
+      </div>
+      <ul id="video-list" class="video-list">
+        <!-- populated by js -->
+      </ul>
+    </aside>
+
+    <section class="content-area">
+      <div id="card-grid" class="card-grid">
+        <!-- cards -->
+      </div>
+
+      <div id="empty-state" class="empty-state">
+        <div class="empty-icon">🎞️</div>
+        <h3 data-i18n="empty_manager_title">No Stored Bookmarks</h3>
+        <p data-i18n="empty_manager_hint">Press Alt + E while watching a video. Mes and HD screenshots will appear here silently!</p>
+        <button id="btn-empty-import" class="btn btn-primary" style="margin-top: 16px; display: inline-flex; align-items: center; gap: 8px; cursor: pointer;" data-i18n="btn_empty_import">📂 匯入書籤 / 截圖（ZIP、JSON 或圖片）</button>
+      </div>
+    </section>
+
+    <aside class="preview-panel" id="preview-panel">
+      <div class="preview-header">
+        <div class="preview-title-box">
+          <span class="preview-icon">📝</span>
+          <span class="preview-title" data-i18n="preview_title">Markdown Preview</span>
+        </div>
+        <div class="preview-actions">
+          <button id="btn-copy-preview-md" class="btn-preview-tool" title="Copy Markdown" data-i18n-title="btn_copy_md">📋</button>
+          <button id="btn-toggle-preview-mode" class="btn-preview-tool" title="Toggle Raw / Rendered View" data-i18n-title="btn_toggle_raw_md">🔀</button>
+          <button id="btn-close-preview" class="btn-preview-tool" title="Collapse Panel">✕</button>
+        </div>
+      </div>
+      <div class="preview-body" id="preview-body">
+        <div id="preview-rendered" class="preview-rendered"></div>
+        <textarea id="preview-raw" class="preview-raw" readonly style="display: none;"></textarea>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Ext-Extensions / Site Adapters Manager Modal -->
+  <div id="adapters-modal" class="modal-overlay" style="display: none;">
+    <div class="modal-card adapters-modal-card">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-icon">🔌</span>
+          <h3 data-i18n="ad_modal_title">Site adapters</h3>
+        </div>
+        <button id="btn-close-adapters" class="btn-close-modal">✕</button>
+      </div>
+      <div class="modal-body adapters-modal-body">
+        <div class="adapters-intro">
+          <p data-i18n="ad_intro">MoMes reads each streaming site (Disney+, Netflix, YouTube, Spotify and more) with its own adapter. You can also import rules for other sites.</p>
+          <div class="adapters-actions-bar">
+            <button id="btn-import-adapter" class="mini-btn btn-primary" data-i18n="ad_import">➕ Import custom adapter (.json)</button>
+            <input type="file" id="input-adapter-file" accept=".json" style="display: none;" />
+            <button id="btn-export-adapters" class="mini-btn btn-secondary" data-i18n="ad_export">💾 Export adapter list</button>
+          </div>
+        </div>
+        <div id="adapters-list" class="adapters-list-grid">
+          <!-- Populated dynamically by manager.js -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="manager.js"></script>
+</body>
+</html>

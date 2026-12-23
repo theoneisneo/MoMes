@@ -952,14 +952,19 @@ function exportSingleMd(folder = currentFolder) {
 function exportSingleJson(folder = currentFolder) {
   if (!folder || !groupedVideos[folder]) return;
   const items = groupedVideos[folder];
-  const json = items.map(({ thumbnail, ...rest }) => rest);
-  const blob = new Blob([JSON.stringify(json, null, 2)], { type: 'application/json;charset=utf-8' });
+  const blob = new Blob([bookmarksToJson(items)], { type: 'application/json;charset=utf-8' });
   triggerDownload(blob, `${folder}/bookmarks.json`);
 }
 
 // Base of a bookmark's image names inside an export ZIP.
 // Import rebuilds the same names to put screenshots back, so keep the two in step.
+// The id keeps moments from the same second with the same subtitle apart.
 function zipImageBase(b) {
+  return `${legacyZipImageBase(b)}_${b.id}`;
+}
+
+// Names used by MoMes 1.0.0 (no id); still needed to import those ZIPs.
+function legacyZipImageBase(b) {
   const cleanTime = (b.timeFormatted || '00-00').replace(/[:/]/g, '-');
   const cleanSub = (b.subtitle || 'frame').replace(/[\\/:*?"<>|]/g, '_').slice(0, 30);
   const candTag = typeof b.selectedCandidateIdx === 'number' ? `_f${b.selectedCandidateIdx + 1}` : '';
@@ -970,8 +975,7 @@ function zipImageBase(b) {
 async function addItemsToZip(zipFolder, items) {
   const md = generateMarkdown(items);
   zipFolder.file('bookmarks.md', md);
-  const json = items.map(({ thumbnail, ...rest }) => rest);
-  zipFolder.file('bookmarks.json', JSON.stringify(json, null, 2));
+  zipFolder.file('bookmarks.json', bookmarksToJson(items));
 
   const now = new Date();
   const timeTag = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}_${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
@@ -1070,10 +1074,9 @@ $('btn-export-all-md').addEventListener('click', () => {
 // Export ALL Videos as single JSON
 $('btn-export-all-json').addEventListener('click', () => {
   if (!allBookmarks.length) return;
-  const json = allBookmarks.map(({ thumbnail, ...rest }) => rest);
   const now = new Date();
   const timeStr = `${now.toISOString().slice(0, 10).replace(/-/g, '')}_${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}${String(now.getSeconds()).padStart(2, '0')}`;
-  const blob = new Blob([JSON.stringify(json, null, 2)], { type: 'application/json;charset=utf-8' });
+  const blob = new Blob([bookmarksToJson(allBookmarks)], { type: 'application/json;charset=utf-8' });
   triggerDownload(blob, `MoMes_All_${timeStr}.json`);
 });
 
@@ -1108,7 +1111,9 @@ async function readExportZip(file) {
     if (!Array.isArray(list)) list = Array.isArray(list?.bookmarks) ? list.bookmarks : [list];
     for (const item of list) {
       if (!item || typeof item !== 'object') continue;
-      const base = dir + zipImageBase(item);
+      const inZip = (base) => names.some((n) => n === `${base}_clean.png` || n.startsWith(`${base}_sub_`));
+      let base = dir + zipImageBase(item);
+      if (!inZip(base)) base = dir + legacyZipImageBase(item);
       const toDataUrl = async (n) => `data:image/png;base64,${await zip.file(n).async('base64')}`;
       if (zip.file(`${base}_clean.png`)) item.cleanDataUrl = await toDataUrl(`${base}_clean.png`);
       // The subtitle version's name ends with the export time: take the newest
@@ -1188,6 +1193,7 @@ async function handleImportFiles(files) {
     let importedBookmarksCount = 0;
     let importedImagesCount = 0;
     const toMerge = [];
+    const idless = new Set(); // items that came without a usable id
 
     // Case A: Bookmarks provided via JSON
     if (importedItems.length > 0) {
@@ -1197,8 +1203,10 @@ async function handleImportFiles(files) {
         // Ensure baseline fields
         // ids end up in HTML attributes and element ids; only accept plain ones
         const rawId = item.id == null ? '' : String(item.id);
-        const bId = /^[\w-]{1,64}$/.test(rawId) ? rawId : String(Date.now() + Math.floor(Math.random() * 1000));
+        const hasOwnId = /^[\w-]{1,64}$/.test(rawId);
+        const bId = hasOwnId ? rawId : String(Date.now() + Math.floor(Math.random() * 1000));
         item.id = bId;
+        if (!hasOwnId) idless.add(item);
 
         // Candidates list from JSON
         let candidateUrls = Array.isArray(item.candidateDataUrls) ? item.candidateDataUrls.slice() : [];
@@ -1254,7 +1262,12 @@ async function handleImportFiles(files) {
         allBookmarks = await mutateBookmarks(async (list) => {
           // Case A: update existing or add new
           for (const item of toMerge) {
-            const existingIdx = list.findIndex(b => b.id === item.id || (item.url && b.url === item.url && Math.abs((b.seconds || 0) - (item.seconds || 0)) < 2));
+            // Match by id. Guess by URL + time only for items without an id: two
+            // moments with their own ids can be in the same second.
+            let existingIdx = list.findIndex(b => b.id === item.id);
+            if (existingIdx === -1 && idless.has(item)) {
+              existingIdx = list.findIndex(b => item.url && b.url === item.url && Math.abs((b.seconds || 0) - (item.seconds || 0)) < 2);
+            }
             if (existingIdx !== -1) {
               const merged = { ...list[existingIdx], ...item };
               ensureBookmarkFolder(merged);

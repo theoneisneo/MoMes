@@ -25,6 +25,16 @@ async function mutateBookmarks(fn) {
   return run();
 }
 
+// Version of the exported JSON. Raise it when a change would break older readers.
+// Files from MoMes 1.0.0 and earlier are a plain list with no version.
+const MOMES_SCHEMA_VERSION = 1;
+
+// The text of a bookmarks.json export (thumbnails are left out to keep it small)
+function bookmarksToJson(bookmarks) {
+  const list = bookmarks.map(({ thumbnail, ...rest }) => rest);
+  return JSON.stringify({ schemaVersion: MOMES_SCHEMA_VERSION, bookmarks: list }, null, 2);
+}
+
 // Replace the stored copy of one bookmark with `bookmark` (matched by id).
 // Does nothing if that bookmark was deleted elsewhere in the meantime.
 function putBookmark(bookmark) {

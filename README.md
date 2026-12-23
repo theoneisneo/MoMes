@@ -77,27 +77,32 @@ In Studio, click the **🔌** icon to see the installed site adapters, import yo
 
 ## 📋 Export format
 
-`bookmarks.json` is a list of moments:
+`bookmarks.json` holds a list of moments:
 
 ```json
-[
-  {
-    "id": "1793337600000",
-    "site": "youtube.com",
-    "adapterId": "youtube",
-    "videoId": "dQw4w9WgXcQ",
-    "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-    "jumpUrl": "https://youtu.be/dQw4w9WgXcQ?t=43",
-    "title": "Video title",
-    "seconds": 43,
-    "exactSeconds": 43.52,
-    "timeFormatted": "00:43",
-    "subtitle": "The line on screen at that moment",
-    "drm": false,
-    "createdAt": "2026-12-16T10:20:00.000Z"
-  }
-]
+{
+  "schemaVersion": 1,
+  "bookmarks": [
+    {
+      "id": "1793337600000",
+      "site": "youtube.com",
+      "adapterId": "youtube",
+      "videoId": "dQw4w9WgXcQ",
+      "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      "jumpUrl": "https://youtu.be/dQw4w9WgXcQ?t=43",
+      "title": "Video title",
+      "seconds": 43,
+      "exactSeconds": 43.52,
+      "timeFormatted": "00:43",
+      "subtitle": "The line on screen at that moment",
+      "drm": false,
+      "createdAt": "2026-12-16T10:20:00.000Z"
+    }
+  ]
+}
 ```
+
+Exports from MoMes 1.0.0 are a plain list without `schemaVersion`; they can still be imported.
 
 `drm: true` means the video was protected, so only the timestamp, subtitle and link were saved.
 

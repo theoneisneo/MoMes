@@ -224,9 +224,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   $('btn-export-json').addEventListener('click', () => {
-    const clean = bookmarks.map(({ thumbnail, ...rest }) => rest);
     const filename = `${getExportBaseName()}.json`;
-    download(filename, JSON.stringify(clean, null, 2), 'application/json');
+    download(filename, bookmarksToJson(bookmarks), 'application/json');
   });
 
   $('btn-export-md').addEventListener('click', () => {

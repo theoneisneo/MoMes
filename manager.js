@@ -906,7 +906,8 @@ $('btn-clear-all').addEventListener('click', async () => {
 });
 
 // Export Markdown helper
-function generateMarkdown(items) {
+// imageNames: Map(bookmark id -> file names) when the pictures are exported along with it
+function generateMarkdown(items, imageNames = null) {
   const first = items[0];
   const lines = [
     `# ${first.title}`,
@@ -919,7 +920,8 @@ function generateMarkdown(items) {
     '|---|---|---|---|'
   ];
   for (const b of items) {
-    const shots = [b.files?.clean, b.files?.withSub].filter(Boolean).join(', ') || 'No screenshot';
+    const names = imageNames ? (imageNames.get(b.id) || []) : [b.files?.clean, b.files?.withSub];
+    const shots = names.filter(Boolean).join(', ') || 'No screenshot';
     const subText = b.customSubtitle !== undefined ? b.customSubtitle : (b.subtitle || '');
     const cleanSub = subText.replace(/\|/g, '\\|').trim() || '-';
     lines.push(`| ${b.timeFormatted} | [▶ Seek](${b.jumpUrl}) | ${cleanSub} | ${shots} |`);
@@ -1012,8 +1014,7 @@ function matchImages(bookmarks, images) {
 
 // Helper: Add folder items to JSZip
 async function addItemsToZip(zipFolder, items) {
-  const md = generateMarkdown(items);
-  zipFolder.file('bookmarks.md', md);
+  const imageNames = new Map();
   zipFolder.file('bookmarks.json', bookmarksToJson(items));
 
   const now = new Date();
@@ -1023,21 +1024,26 @@ async function addItemsToZip(zipFolder, items) {
     try {
       const media = await getMedia(b.id);
       const base = zipImageBase(b);
+      const names = [];
+      imageNames.set(b.id, names);
 
       // 1. Original clean plate (100% untouched raw frame)
       if (media?.clean) {
         const base64Data = media.clean.replace(/^data:image\/\w+;base64,/, '');
         zipFolder.file(`${base}_clean.png`, base64Data, { base64: true });
+        names.push(`${base}_clean.png`);
       }
       // 2. Rendered subtitle meme frame with export timestamp
       if (media?.withSub) {
         const base64Sub = media.withSub.replace(/^data:image\/\w+;base64,/, '');
         zipFolder.file(`${base}_sub_${timeTag}.png`, base64Sub, { base64: true });
+        names.push(`${base}_sub_${timeTag}.png`);
       }
     } catch (e) {
       console.warn('Zip add image error:', e);
     }
   }
+  zipFolder.file('bookmarks.md', generateMarkdown(items, imageNames));
 }
 
 // Export single Video ZIP
@@ -1309,6 +1315,18 @@ async function handleImportFiles(files) {
             }
             if (existingIdx !== -1) {
               const merged = { ...list[existingIdx], ...item };
+              const oldId = list[existingIdx].id;
+              if (oldId !== item.id) {
+                // Matched without an id: keep the old one, and move a new picture over to it
+                const media = await getMedia(item.id).catch(() => null);
+                if (media) {
+                  await saveMedia(oldId, media.clean, media.withSub, media.candidates);
+                  await deleteMedia(item.id);
+                }
+                merged.id = oldId;
+              }
+              // An older file may say "no picture" about a bookmark that has one by now
+              if (merged.drm && (await getMedia(merged.id).catch(() => null))?.clean) merged.drm = false;
               ensureBookmarkFolder(merged);
               list[existingIdx] = merged;
             } else {

@@ -96,6 +96,8 @@ Exports never put pictures in the JSON. For **import**, a bookmark can carry the
 
 MoMes moves them into its own storage and removes them from the bookmark.
 
+Loose picture files can be imported too, with the JSON or later. MoMes looks for the bookmark by file name, using `screenshot_path` (the main picture) or, together with the JSON, `candidate_screenshots` (a list). Folders in these two fields are dropped, so local paths never reach an export. Otherwise it goes by the time in the name, such as `01-44.png` or `01-44-55.png`. A picture that fits several bookmarks is skipped, and a time match never replaces an existing picture.
+
 ## How import works
 
 - A bookmark with a known `id` updates the existing one. Fields in the file replace the stored ones, and fields the file doesn't have are kept.

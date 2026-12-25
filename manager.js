@@ -971,6 +971,45 @@ function legacyZipImageBase(b) {
   return `${cleanTime}_${cleanSub}${candTag}`;
 }
 
+// "01:44:55" -> 6295, or null
+function clockToSeconds(text) {
+  return /^\d+(:\d+)+$/.test(text || '') ? text.split(':').reduce((sum, part) => sum * 60 + Number(part), 0) : null;
+}
+
+// The time in a picture's file name ("04-12.png", "01-44-55_line.png") in seconds, or null
+function secondsInFileName(name) {
+  const m = name.match(/(?<!\d|\d[-_:])(\d{1,2})([-_:])(\d{2})(?:\2(\d{2}))?(?!\2?\d)/);
+  return m ? clockToSeconds([m[1], m[3], m[4]].filter(Boolean).join(':')) : null;
+}
+
+// Find the bookmark each loose picture belongs to: by its exact file name, else by
+// the time in the name. A picture that fits several bookmarks is left out, because a
+// wrong picture is worse than none.
+// images: [{ name, dataUrl }]. Returns Map(bookmark -> { image, byName }).
+function matchImages(bookmarks, images) {
+  const byFileName = new Map();
+  const bySeconds = new Map();
+  const add = (map, key, b) => map.set(key, (map.get(key) || new Set()).add(b));
+  for (const b of bookmarks) {
+    if (!b || typeof b !== 'object') continue;
+    const names = [`${zipImageBase(b)}_clean.png`, `${legacyZipImageBase(b)}_clean.png`];
+    if (b.screenshot_path) names.push(String(b.screenshot_path).split(/[\\/]/).pop());
+    names.forEach((n) => add(byFileName, n.toLowerCase(), b));
+    const seconds = clockToSeconds(b.timeFormatted);
+    if (seconds !== null) add(bySeconds, seconds, b);
+  }
+
+  const result = new Map();
+  for (const image of images) {
+    const named = byFileName.get(image.name);
+    const fits = named || bySeconds.get(secondsInFileName(image.name));
+    if (fits?.size !== 1) continue;
+    const [b] = fits;
+    if (named || !result.get(b)?.byName) result.set(b, { image, byName: !!named });
+  }
+  return result;
+}
+
 // Helper: Add folder items to JSZip
 async function addItemsToZip(zipFolder, items) {
   const md = generateMarkdown(items);
@@ -1146,22 +1185,12 @@ async function handleImportFiles(files) {
       }
     }
 
-    // 1. Read all image files into a flexible lookup map
-    const imageMap = new Map();
+    // 1. Read all image files
+    const images = [];
     for (const img of imageFiles) {
-      const dataUrl = await readFileAsDataUrl(img);
-      const fullName = img.name.toLowerCase();
-      imageMap.set(fullName, dataUrl);
-      const baseName = fullName.replace(/\.[^/.]+$/, '');
-      imageMap.set(baseName, dataUrl);
-
-      // Match timestamp e.g. "04-12" or "04:12"
-      const m = fullName.match(/(\d{1,2})[-_:](\d{2})/);
-      if (m) {
-        imageMap.set(`${m[1]}:${m[2]}`, dataUrl);
-        imageMap.set(`${m[1]}-${m[2]}`, dataUrl);
-      }
+      images.push({ name: img.name.toLowerCase(), dataUrl: await readFileAsDataUrl(img) });
     }
+    const usedImages = new Set();
 
     // 2. Read and parse all JSON files (and the JSON inside export ZIPs)
     let importedItems = [];
@@ -1197,6 +1226,16 @@ async function handleImportFiles(files) {
 
     // Case A: Bookmarks provided via JSON
     if (importedItems.length > 0) {
+      const imageMatches = matchImages(importedItems, images);
+      // Two videos can have candidate pictures with the same file name: use those for neither
+      const candidateOwners = new Map();
+      for (const item of importedItems) {
+        if (!Array.isArray(item?.candidate_screenshots)) continue;
+        item.candidate_screenshots = withoutLocalPaths(item).candidate_screenshots;
+        for (const n of new Set(item.candidate_screenshots.map((c) => c.toLowerCase()))) {
+          candidateOwners.set(n, (candidateOwners.get(n) || 0) + 1);
+        }
+      }
       for (const item of importedItems) {
         if (!item || typeof item !== 'object') continue;
 
@@ -1213,29 +1252,29 @@ async function handleImportFiles(files) {
 
         // If candidates are not in JSON, match against uploaded image files
         if (candidateUrls.length === 0 && Array.isArray(item.candidate_screenshots)) {
-          for (const candPath of item.candidate_screenshots) {
-            const candName = candPath.split(/[\\/]/).pop()?.toLowerCase();
-            if (candName && imageMap.has(candName)) {
-              candidateUrls.push(imageMap.get(candName));
+          for (const candName of item.candidate_screenshots) {
+            const name = candName.toLowerCase();
+            const image = candidateOwners.get(name) === 1 && images.find((i) => i.name === name);
+            if (image) {
+              candidateUrls.push(image.dataUrl);
+              usedImages.add(image);
             }
           }
         }
 
         // Clean image discovery
+        const match = imageMatches.get(item);
         let cleanImage = item.cleanDataUrl
+          || (match?.byName ? match.image.dataUrl : null)
           || (candidateUrls.length > 0 ? candidateUrls[Math.floor(candidateUrls.length / 2)] : null)
           || (item.thumbnail && !item.thumbnail.startsWith('data:image/svg') ? item.thumbnail : null);
 
-        if (!cleanImage && item.screenshot_path) {
-          const pathName = item.screenshot_path.split(/[\\/]/).pop()?.toLowerCase();
-          if (pathName && imageMap.has(pathName)) {
-            cleanImage = imageMap.get(pathName);
-          }
+        // A time is only a guess, so it never replaces a picture that is already there
+        if (!cleanImage && match && !(await getMedia(bId).catch(() => null))?.clean) {
+          cleanImage = match.image.dataUrl;
         }
-
-        if (!cleanImage && item.timeFormatted) {
-          cleanImage = imageMap.get(item.timeFormatted) || imageMap.get(item.timeFormatted.replace(':', '-'));
-        }
+        if (match && cleanImage === match.image.dataUrl) usedImages.add(match.image);
+        Object.assign(item, withoutLocalPaths(item));
 
         const withSubImage = item.withSubDataUrl || null;
         delete item.withSubDataUrl;
@@ -1278,18 +1317,15 @@ async function handleImportFiles(files) {
             }
           }
 
-          // Case B: Only images uploaded, link to existing DRM bookmarks by timestamp or filename
+          // Case B: Only images uploaded, link to existing bookmarks by filename or timestamp
           if (linkImagesOnly) {
-            for (const b of list) {
-              const timeKey = b.timeFormatted;
-              const timeDash = b.timeFormatted ? b.timeFormatted.replace(':', '-') : '';
-              const found = imageMap.get(timeKey) || imageMap.get(timeDash);
-              if (found) {
-                await saveMedia(b.id, found, null);
-                b.thumbnail = await makeThumbnail(found);
-                b.drm = false;
-                importedImagesCount++;
-              }
+            for (const [b, { image, byName }] of matchImages(list, images)) {
+              if (!byName && (await getMedia(b.id).catch(() => null))?.clean) continue;
+              await saveMedia(b.id, image.dataUrl, null);
+              b.thumbnail = await makeThumbnail(image.dataUrl);
+              b.drm = false;
+              usedImages.add(image);
+              importedImagesCount++;
             }
           }
         });
@@ -1298,15 +1334,18 @@ async function handleImportFiles(files) {
       }
     }
 
+    const skipped = images.length - usedImages.size;
+    const skippedNote = skipped ? `\n\n${t('import_images_skipped', { n: skipped })}` : '';
+
     if (importedBookmarksCount === 0 && importedImagesCount === 0) {
-      alert(t('import_no_data'));
+      alert(skipped ? skippedNote.trim() : t('import_no_data'));
       return;
     }
 
     // Refresh UI
     await loadData();
 
-    alert(t('import_success', { n: importedBookmarksCount, m: importedImagesCount }));
+    alert(t('import_success', { n: importedBookmarksCount, m: importedImagesCount }) + skippedNote);
   } catch (err) {
     console.error('Import error:', err);
     alert(t('import_error', { err: err.message || String(err) }));

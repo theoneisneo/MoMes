@@ -29,9 +29,19 @@ async function mutateBookmarks(fn) {
 // Files from MoMes 1.0.0 and earlier are a plain list with no version.
 const MOMES_SCHEMA_VERSION = 1;
 
+// Rebuild tools note where they saved the pictures (e.g. "C:\Users\name\...").
+// Keep only the file names: the folders are private and mean nothing elsewhere.
+function withoutLocalPaths(bookmark) {
+  const fileName = (p) => String(p).split(/[\\/]/).pop();
+  const copy = { ...bookmark };
+  if (copy.screenshot_path) copy.screenshot_path = fileName(copy.screenshot_path);
+  if (Array.isArray(copy.candidate_screenshots)) copy.candidate_screenshots = copy.candidate_screenshots.map(fileName);
+  return copy;
+}
+
 // The text of a bookmarks.json export (thumbnails are left out to keep it small)
 function bookmarksToJson(bookmarks) {
-  const list = bookmarks.map(({ thumbnail, ...rest }) => rest);
+  const list = bookmarks.map(({ thumbnail, ...rest }) => withoutLocalPaths(rest));
   return JSON.stringify({ schemaVersion: MOMES_SCHEMA_VERSION, bookmarks: list }, null, 2);
 }
 

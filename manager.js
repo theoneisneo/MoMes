@@ -1249,7 +1249,7 @@ async function handleImportFiles(files) {
         // ids end up in HTML attributes and element ids; only accept plain ones
         const rawId = item.id == null ? '' : String(item.id);
         const hasOwnId = /^[\w-]{1,64}$/.test(rawId);
-        const bId = hasOwnId ? rawId : String(Date.now() + Math.floor(Math.random() * 1000));
+        const bId = hasOwnId ? rawId : crypto.randomUUID();
         item.id = bId;
         if (!hasOwnId) idless.add(item);
 

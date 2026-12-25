@@ -128,7 +128,8 @@ chrome.runtime.onMessage.addListener((req, _sender, sendResponse) => {
   if (req.action === 'DOWNLOAD_FILE') {
     chrome.downloads.download({
       url: req.url,
-      filename: req.filename,
+      // Bookmark folders already start with "MoMes/", so don't add it twice
+      filename: req.filename.replace(/^(MoMes\/)+/, 'MoMes/'),
       saveAs: false,
       conflictAction: 'uniquify'
     }, (downloadId) => {

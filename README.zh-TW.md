@@ -34,7 +34,7 @@
 
 ## 🚀 安裝
 
-**從商店安裝：** Microsoft Edge 附加元件，_連結即將公布_。
+**從商店安裝：** [Microsoft Edge 附加元件](https://microsoftedge.microsoft.com/addons/detail/momes/ngemajhdhginiglahglomicjeefceono)
 
 **從原始碼安裝：**
 

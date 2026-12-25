@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "MoMes",
   "short_name": "MoMes",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "MoMes - Capture streaming video moments, dialogue subtitles, and clean meme screenshots.",
   "permissions": ["storage", "unlimitedStorage", "activeTab", "scripting", "downloads", "clipboardWrite"],
   "background": {

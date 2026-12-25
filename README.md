@@ -34,7 +34,7 @@ You can add rules for more sites in Studio without touching any code — see [Cu
 
 ## 🚀 Install
 
-**From the store:** Microsoft Edge Add-ons — _link coming soon_.
+**From the store:** [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/momes/ngemajhdhginiglahglomicjeefceono)
 
 **From source:**
 

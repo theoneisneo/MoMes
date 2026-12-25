@@ -1,9 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "MoMes",
+  "name": "__MSG_extName__",
+  "default_locale": "en",
   "short_name": "MoMes",
   "version": "1.0.1",
-  "description": "MoMes - Capture streaming video moments, dialogue subtitles, and clean meme screenshots.",
+  "description": "__MSG_extDescription__",
   "permissions": ["storage", "unlimitedStorage", "activeTab", "scripting", "downloads", "clipboardWrite"],
   "background": {
     "service_worker": "background.js"
@@ -26,15 +27,15 @@
   "commands": {
     "add-bookmark": {
       "suggested_key": { "default": "Alt+S", "mac": "Alt+S" },
-      "description": "Capture current video timestamp and subtitle"
+      "description": "__MSG_cmdCapture__"
     },
     "copy-bookmark-image": {
       "suggested_key": { "default": "Alt+X", "mac": "Alt+X" },
-      "description": "Capture and copy screenshot to clipboard"
+      "description": "__MSG_cmdCopy__"
     },
     "export-bookmarks": {
       "suggested_key": { "default": "Alt+W", "mac": "Alt+W" },
-      "description": "Open MoMes Studio"
+      "description": "__MSG_cmdStudio__"
     }
   }
 }

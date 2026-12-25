@@ -1,0 +1,17 @@
+{
+  "extName": {
+    "message": "MoMes"
+  },
+  "extDescription": {
+    "message": "MoMes - Capture streaming video moments, dialogue subtitles, and clean meme screenshots."
+  },
+  "cmdCapture": {
+    "message": "Capture current video timestamp and subtitle"
+  },
+  "cmdCopy": {
+    "message": "Capture and copy screenshot to clipboard"
+  },
+  "cmdStudio": {
+    "message": "Open MoMes Studio"
+  }
+}

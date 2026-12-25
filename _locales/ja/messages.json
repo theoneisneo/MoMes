@@ -1,0 +1,17 @@
+{
+  "extName": {
+    "message": "MoMes"
+  },
+  "extDescription": {
+    "message": "ショートカットひとつで、動画のその瞬間の時間・字幕・きれいなスクリーンショットを保存。ミーム作りにも。データはすべてあなたのPCの中に。"
+  },
+  "cmdCapture": {
+    "message": "今の再生時間と字幕を記録"
+  },
+  "cmdCopy": {
+    "message": "記録してスクリーンショットをクリップボードにコピー"
+  },
+  "cmdStudio": {
+    "message": "MoMes Studio を開く"
+  }
+}

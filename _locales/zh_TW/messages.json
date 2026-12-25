@@ -1,0 +1,17 @@
+{
+  "extName": {
+    "message": "MoMes"
+  },
+  "extDescription": {
+    "message": "一鍵記錄影片當下的時間、台詞字幕與乾淨截圖，輕鬆做成迷因。資料全部只存在你的電腦。"
+  },
+  "cmdCapture": {
+    "message": "記錄當下的時間與字幕"
+  },
+  "cmdCopy": {
+    "message": "記錄並把截圖複製到剪貼簿"
+  },
+  "cmdStudio": {
+    "message": "打開 MoMes Studio"
+  }
+}

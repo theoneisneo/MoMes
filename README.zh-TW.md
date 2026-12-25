@@ -77,7 +77,7 @@
 
 ## 📋 匯出格式
 
-`bookmarks.json` 包含 `schemaVersion`（格式版本）和 `bookmarks`（片段清單），格式見[英文版 README](README.md#-export-format)。MoMes 1.0.0 匯出的舊檔案沒有版本號，一樣可以匯入。`drm: true` 表示影片受保護，只存了時間、字幕和連結。
+`bookmarks.json` 包含 `schemaVersion`（格式版本）和 `bookmarks`（片段清單），每個欄位的說明見 [FORMAT.md](FORMAT.md)（英文）。MoMes 1.0.0 匯出的舊檔案沒有版本號，一樣可以匯入。`drm: true` 表示影片受保護，只存了時間、字幕和連結。
 
 ## 🔐 權限說明
 

@@ -104,6 +104,8 @@ In Studio, click the **🔌** icon to see the installed site adapters, import yo
 
 Exports from MoMes 1.0.0 are a plain list without `schemaVersion`; they can still be imported.
 
+Want to read or make this file with your own tool? See [FORMAT.md](FORMAT.md) for every field and the import rules.
+
 `drm: true` means the video was protected, so only the timestamp, subtitle and link were saved.
 
 ## 🔐 Permissions

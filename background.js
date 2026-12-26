@@ -83,12 +83,13 @@ async function updateShortcutNotice() {
 
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   if (reason !== 'install') return;
+  if ((await chrome.runtime.getPlatformInfo()).os === 'android') return; // no shortcuts on phones
   await chrome.storage.local.set({ shortcutNotice: true });
   await updateShortcutNotice();
 });
 updateShortcutNotice().catch(() => {}); // the badge is lost when the browser restarts
 
-chrome.commands.onCommand.addListener(async (command, cmdTab) => {
+chrome.commands?.onCommand.addListener(async (command, cmdTab) => {
   updateShortcutNotice().catch(() => {});
   // Use the tab the shortcut was pressed in (that is the tab activeTab was granted for);
   // querying the "current window" can pick another window, e.g. an open DevTools window.

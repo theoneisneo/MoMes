@@ -36,6 +36,11 @@ const SHORTCUTS_URL = navigator.userAgent.includes('Edg/') ? 'edge://extensions/
 // Update shortcut badge from browser commands
 async function updateShortcutDisplay() {
   try {
+    if ((await chrome.runtime.getPlatformInfo()).os === 'android') {
+      // Phones have no shortcuts to show or set
+      for (const id of ['shortcut-badge', 'clipboard-shortcut-badge', 'manager-shortcut-badge']) $(id).style.display = 'none';
+      return;
+    }
     const commands = await chrome.commands.getAll();
     // A default key is skipped when the browser or another extension already uses it: say so and link to the settings page.
     const names = ['add-bookmark', 'copy-bookmark-image', 'export-bookmarks'];

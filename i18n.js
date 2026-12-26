@@ -497,11 +497,21 @@ var I18N_STRINGS = {
   }
 };
 
-var currentLang = "en";
+// The browser's language if MoMes has it, else English.
+// Traditional Chinese covers zh-TW, zh-HK, zh-MO and zh-Hant; other Chinese is not translated.
+function languageFor(tag) {
+  const code = String(tag || "").toLowerCase().replace(/_/g, "-");
+  if (/^zh-(tw|hk|mo|hant)\b/.test(code)) return "zh-TW";
+  if (/^ja\b/.test(code)) return "ja";
+  return "en";
+}
+
+// Used until the user picks a language
+var currentLang = languageFor(chrome.i18n?.getUILanguage?.());
 
 async function initI18n() {
   const { settings = {} } = await chrome.storage.local.get("settings");
-  currentLang = settings.language || "en";
+  if (settings.language) currentLang = settings.language;
   applyI18n();
 }
 

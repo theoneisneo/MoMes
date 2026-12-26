@@ -42,6 +42,9 @@ async function updateShortcutDisplay() {
     const missing = names.some((n) => !commands.find((c) => c.name === n)?.shortcut);
     const warn = $('shortcut-warning');
     if (warn) warn.style.display = missing ? 'flex' : 'none';
+    // The warning has been seen here, so the "!" on the icon is done
+    await chrome.storage.local.remove('shortcutNotice');
+    await chrome.action.setBadgeText({ text: '' });
     const addCmd = commands.find(c => c.name === 'add-bookmark');
     const badge = $('shortcut-badge');
     if (badge) {
@@ -121,13 +124,14 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   $('select-watermark-pos').value = watermarkPos;
 
-  const saveSettings = () => {
+  const saveSettings = async () => {
     const copyEnabled = $('opt-clipboard').checked;
     $('clipboard-sub-options').style.display = copyEnabled ? 'flex' : 'none';
+    // Read again: the language may have been changed since the popup opened
+    const { settings: latest = {} } = await chrome.storage.local.get('settings');
     return chrome.storage.local.set({
       settings: {
-        ...settings,
-        language: currentLang,
+        ...latest,
         showToast: $('opt-toast').checked,
         captureScreenshot: $('opt-capture').checked,
         burnSubtitle: $('opt-burn').checked,

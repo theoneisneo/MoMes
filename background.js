@@ -68,7 +68,28 @@ async function openManagerTab() {
   await chrome.tabs.create({ url });
 }
 
+// The browser skips a default shortcut that something else already uses, and says
+// nothing. After installing, show "!" on the icon until the popup (which explains it)
+// is opened or the shortcuts are set.
+async function updateShortcutNotice() {
+  const { shortcutNotice } = await chrome.storage.local.get('shortcutNotice');
+  if (!shortcutNotice) return;
+  const commands = await chrome.commands.getAll();
+  const missing = commands.some((c) => c.name !== '_execute_action' && !c.shortcut);
+  if (!missing) await chrome.storage.local.remove('shortcutNotice');
+  await chrome.action.setBadgeBackgroundColor({ color: '#d97706' });
+  await chrome.action.setBadgeText({ text: missing ? '!' : '' });
+}
+
+chrome.runtime.onInstalled.addListener(async ({ reason }) => {
+  if (reason !== 'install') return;
+  await chrome.storage.local.set({ shortcutNotice: true });
+  await updateShortcutNotice();
+});
+updateShortcutNotice().catch(() => {}); // the badge is lost when the browser restarts
+
 chrome.commands.onCommand.addListener(async (command, cmdTab) => {
+  updateShortcutNotice().catch(() => {});
   // Use the tab the shortcut was pressed in (that is the tab activeTab was granted for);
   // querying the "current window" can pick another window, e.g. an open DevTools window.
   const tab = cmdTab?.id >= 0 ? cmdTab : (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0];
